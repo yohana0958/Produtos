@@ -1,12 +1,13 @@
 'use client';
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import Cookies from "js-cookie"; // Importamos a biblioteca
+import { useProdutos } from "../../hooks/useProduto";
+import NavBar from "../../components/navBar";
 
-import { useEffect } from 'react';
-import { useProdutos } from '@/app/hooks/useProduto';
-import Link from 'next/link';
-import '../../formStyle.css';
-import NavBar from '@/app/components/navBar';
-
-export default function ProdutosPage() {
+export default function Dashboard() {
+    const router = useRouter();
+    const [name, setName] = useState("");
     const {
         produtos, loading, listarProdutos, salvar, excluir, prepararEdicao,
         nome, setNome, descricao, setDescricao, preco, setPreco, url, setUrl,
@@ -17,45 +18,67 @@ export default function ProdutosPage() {
         listarProdutos();
     }, [listarProdutos]);
 
-    return (
-        <>
-        <NavBar />
-        
-        <div className="login-container" style={{ padding: '20px', minHeight: '100vh' }}>
-            
-            <div className="login-card" style={{ width: '100%', maxWidth: '500px', marginBottom: '30px' }}>
-                <h1>{editandoId ? 'Editar Produto' : 'Novo Produto'}</h1>
-                
-                <form onSubmit={salvar}>
-                    <div className="input-group">
-                        <input type="text" placeholder="Nome do Produto" className="input-field"
-                            value={nome} onChange={e => setNome(e.target.value)} required />
-                    </div>
-                    <div className="input-group">
-                        <input type="text" placeholder="Descrição" className="input-field"
-                            value={descricao} onChange={e => setDescricao(e.target.value)} required />
-                    </div>
-                    <div className="input-group">
-                        <input type="number" step="0.01" placeholder="Preço (Ex: 99.90)" className="input-field"
-                            value={preco} onChange={e => setPreco(e.target.value)} required />
-                    </div>
-                    <div className="input-group">
-                        <input type="text" placeholder="URL da Imagem" className="input-field"
-                            value={url} onChange={e => setUrl(e.target.value)} required />
-                    </div>
+    useEffect(() => {
+        const userName = Cookies.get("userName");
 
-                    <button type="submit" className="btn-login">
-                        {editandoId ? 'Atualizar Produto' : 'Cadastrar Produto'}
-                    </button>
-                    {editandoId && (
-                        <button type="button" onClick={limparFormulario} 
-                                style={{ background: 'none', border: 'none', color: 'gray', marginTop: '10px', cursor: 'pointer' }}>
-                            Cancelar Edição
-                        </button>
-                    )}
-                </form>
+        if (userName) {
+            setNome(userName);
+        } else {
+            // Caso o cookie suma por algum motivo, volta para o login
+            router.push("/");
+        }
+    }, [router]);
+
+    function logout() {
+        Cookies.remove("logged");
+        Cookies.remove("userName");
+        router.push("/");
+    }
+
+    return (
+        <div>
+            <NavBar />
+            <div className="login-card" style={{ width: '100%', padding: '60px' }}>
+                <h2>Produtos Cadastrados</h2>
+                {loading ? <p>Carregando...</p> : (
+                    <table style={{ width: '100%', marginTop: '20px', borderCollapse: 'collapse' }}>
+                        <thead>
+                            <tr style={{ borderBottom: '2px solid #eee' }}>
+                                <th style={{ textAlign: 'left', padding: '10px' }}>Nome</th>
+                                <th style={{ textAlign: 'left', padding: '10px' }}>Preço</th>
+                                <th style={{ textAlign: 'center', padding: '10px' }}>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {produtos.map(p => (
+                                <tr key={p.id} style={{ borderBottom: '1px solid #eee' }}>
+                                    <td style={{ padding: '10px' }}>{p.nome}</td>
+                                    <td style={{ padding: '10px' }}>R$ {(Number(p.preco) || 0).toFixed(2)}</td>
+                                    <td style={{ padding: '10px', textAlign: 'center' }}>
+                                        <button
+                                            onClick={() => 
+                                                router.push(`/dashboard/produtos/${p.id}`)}
+                                            style={{
+                                                marginRight: '10px',
+                                                color: '#007bff',
+                                                background: 'none',
+                                                border: 'none',
+                                                cursor: 'pointer'
+                                            }}
+                                        >
+                                            Editar
+                                        </button>
+                                        <button onClick={() => excluir(p.id!)}
+                                            style={{ color: 'red', background: 'none', border: 'none', cursor: 'pointer' }}>
+                                            Excluir
+                                        </button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                )}
             </div>
         </div>
-        </>
     );
 }
